@@ -2,6 +2,12 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 
+// Initialize SQLite database if needed
+if (process.env.NODE_ENV === 'production') {
+  const { initDatabase } = require('./src/config/init-db');
+  initDatabase();
+}
+
 const pool = require('./src/config/db');
 const authRoutes = require('./src/routes/auth');
 const dashboardRoutes = require('./src/routes/dashboard');
@@ -60,15 +66,20 @@ const PORT = Number(process.env.PORT) || 5000;
 
 async function start() {
   try {
-    const conn = await pool.getConnection();
-    await conn.ping();
-    conn.release();
+    // Skip connection test for SQLite (already initialized)
+    if (process.env.NODE_ENV !== 'production') {
+      const conn = await pool.getConnection();
+      await conn.ping();
+      conn.release();
+    }
     console.log(`[db] connected to ${process.env.DB_NAME || 'permit_declaration'}`);
   } catch (err) {
-    console.error('\n[db] Could not connect to MySQL.');
+    console.error('\n[db] Could not connect to database.');
     console.error(`     ${err.code || ''} ${err.message}`);
-    console.error('     Start MySQL in the XAMPP Control Panel, then import schema.sql,');
-    console.error('     and check DB_USER / DB_PASSWORD / DB_NAME in server/.env\n');
+    if (process.env.NODE_ENV !== 'production') {
+      console.error('     Start MySQL in the XAMPP Control Panel, then import schema.sql,');
+      console.error('     and check DB_USER / DB_PASSWORD / DB_NAME in server/.env\n');
+    }
     process.exit(1);
   }
 
