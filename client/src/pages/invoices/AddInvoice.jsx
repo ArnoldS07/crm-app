@@ -34,6 +34,9 @@ export default function AddInvoice() {
   const [paymentStatus, setPaymentStatus] = useState('Due');
   const [statusTouched, setStatusTouched] = useState(false);
   const [invoiceStatus, setInvoiceStatus] = useState('Pending');
+  // Version of the record this form was loaded from, sent back on save so the
+  // server can reject an edit that would clobber someone else's newer changes.
+  const [loadedVersion, setLoadedVersion] = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -59,6 +62,7 @@ export default function AddInvoice() {
           setPaymentType(inv.payment_type || 'Cash');
           setPaymentStatus(inv.payment_status || 'Due');
           setInvoiceStatus(inv.status || 'Pending');
+          setLoadedVersion(inv.version ?? null);
           setStatusTouched(true);
           setItems(inv.items.length ? inv.items.map((it) => ({
             product_id: String(it.product_id),
@@ -142,6 +146,7 @@ export default function AddInvoice() {
       payment_status: paymentStatus,
       // Preserve the stored workflow status when editing; new invoices start Pending.
       status: isEdit ? invoiceStatus : 'Pending',
+      ...(isEdit && loadedVersion !== null ? { expected_version: loadedVersion } : {}),
     };
 
     try {

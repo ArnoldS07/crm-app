@@ -1,9 +1,17 @@
 function csvEscape(value) {
   const str = value === null || value === undefined ? '' : String(value);
-  if (/[",\n]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
+
+  // Excel and Sheets execute a cell that starts with = + - @ as a formula, so a
+  // customer named '=HYPERLINK("http://evil","click")' would become a live link in
+  // the exported file. Prefix those with an apostrophe to force text. Plain numbers
+  // are left alone so amount columns still add up in the spreadsheet.
+  const isPlainNumber = /^-?\d+(\.\d+)?$/.test(str);
+  const safe = !isPlainNumber && /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+
+  if (/[",\n]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
   }
-  return str;
+  return safe;
 }
 
 function buildReportCsv(rows) {

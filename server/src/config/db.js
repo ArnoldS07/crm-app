@@ -10,8 +10,9 @@ const pool = mysql.createPool({
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'permit_declaration',
   waitForConnections: true,
-  connectionLimit: 10,
+  connectionLimit: Number(process.env.DB_POOL_SIZE) || 20,
   queueLimit: 0,
+  enableKeepAlive: true,
   decimalNumbers: true,
   dateStrings: true,
 });

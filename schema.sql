@@ -174,7 +174,8 @@ CREATE TABLE customers (
   email VARCHAR(150),
   address TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_customers_companyname (companyname)
 );
 
 INSERT INTO customers (companyname, person_incharge, mobile_no, email, address) VALUES
@@ -224,9 +225,18 @@ CREATE TABLE invoices (
   payment_status VARCHAR(30),
   status VARCHAR(30) DEFAULT 'Pending',
   is_gst_bill TINYINT(1) DEFAULT 0,
+  -- Bumped on every edit. updated_at can't serve as the concurrency token because
+  -- TIMESTAMP only resolves to the second, so two saves in the same second look
+  -- identical and a stale overwrite slips through.
+  version INT NOT NULL DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (customer_id) REFERENCES customers(id)
+  FOREIGN KEY (customer_id) REFERENCES customers(id),
+  -- invoice_date is the default sort on every list screen and the range filter
+  -- on every report; without this the server filesorts the whole table per page.
+  INDEX idx_invoices_date (invoice_date, id),
+  INDEX idx_invoices_status (status),
+  INDEX idx_invoices_payment_status (payment_status)
 );
 
 CREATE TABLE invoice_items (
