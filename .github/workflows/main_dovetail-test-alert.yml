@@ -52,4 +52,4 @@ jobs:
           app-name: 'Dovetail-test-alert'
           slot-name: 'Production'
           package: .
-          publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_FA7C4B4B44A14E3DAD05F5CBA1087DDE }}
+          publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_5568E9CC68C342F6895E9897BFCF006A }}
